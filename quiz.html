@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chọn Môn và Chế Độ Làm Bài</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Thêm style để các nút chế độ trông đẹp hơn */
+        .btn-mode {
+            transition: all 0.3s ease;
+        }
+        .btn-mode:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen bg-gray-50">
+
+    <main class="flex-grow container mx-auto px-4 py-8 mt-24">
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-gray-800">Chọn Môn Trắc Nghiệm</h1>
+            <p class="text-lg text-gray-600 mt-2">Hãy chọn một môn học để bắt đầu thử thách kiến thức của bạn!</p>
+        </div>
+
+        <div id="subject-selection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            </div>
+
+        <div id="class-selection" class="hidden text-center max-w-2xl mx-auto p-6 bg-white rounded-xl shadow-lg">
+            <h2 id="class-title" class="text-3xl font-bold text-gray-800 mb-6">Chọn Lớp cho môn ...</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button data-class="10" class="btn-class bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600">Lớp 10</button>
+                <button data-class="11" class="btn-class bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600">Lớp 11</button>
+                <button data-class="12" class="btn-class bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600">Lớp 12</button>
+                <button data-class="all" class="btn-class bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600">Tất cả</button>
+            </div>
+            <button id="back-to-subjects" class="mt-8 text-gray-600 hover:text-blue-600 font-medium flex items-center justify-center mx-auto">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Quay lại Chọn Môn
+            </button>
+        </div>
+        
+        <div id="mode-selection" class="hidden text-center max-w-2xl mx-auto p-8 bg-white rounded-xl shadow-lg">
+            <h2 id="mode-title" class="text-3xl font-bold text-gray-800 mb-8">Chọn Chế Độ Làm Bài</h2>
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-8">
+                <button id="practice-mode-btn" class="btn-mode w-full sm:w-52 bg-green-600 text-white p-5 rounded-lg hover:bg-green-700 shadow-md">
+                    <span class="text-2xl font-bold block">Ôn tập</span>
+                    <span class="text-sm">Không giới hạn thời gian</span>
+                </button>
+                <button id="exam-mode-btn" class="btn-mode w-full sm:w-52 bg-red-600 text-white p-5 rounded-lg hover:bg-red-700 shadow-md">
+                    <span class="text-2xl font-bold block">Thi thử</span>
+                    <span class="text-sm">Giới hạn thời gian</span>
+                </button>
+            </div>
+            <button id="back-to-classes" class="mt-10 text-gray-600 hover:text-blue-600 font-medium flex items-center justify-center mx-auto">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Quay lại Chọn Lớp
+            </button>
+        </div>
+
+    </main>
+    
+    <script src="app.js"></script>
+    <script>
+        // --- KHAI BÁO BIẾN VÀ ĐỐI TƯỢNG DOM ---
+        const subjectData = {
+            'z_Match': { name: 'Toán Học', color: 'blue-800', bg: 'blue-600', desc: 'Kiểm tra kiến thức đại số, hình học và giải tích.' },
+            'z_English': { name: 'Tiếng Anh', color: 'red-800', bg: 'red-600', desc: 'Kiểm tra kiến thức ngữ pháp và từ vựng Tiếng Anh.' },
+            'z_NguVan': { name: 'Ngữ Văn', color: 'yellow-800', bg: 'yellow-600', desc: 'Ôn tập kiến thức về tác giả, tác phẩm văn học.' },
+            'z_TinHoc': { name: 'Tin Học', color: 'green-800', bg: 'green-600', desc: 'Các câu hỏi về kiến thức máy tính và lập trình cơ bản.' },
+            'z_VatLy': { name: 'Vật Lý', color: 'gray-800', bg: 'gray-600', desc: 'Kiến thức về cơ học, nhiệt, điện và quang học.' },
+            'z_HoaHoc': { name: 'Hóa Học', color: 'purple-800', bg: 'purple-600', desc: 'Các câu hỏi về nguyên tố, phản ứng hóa học và hợp chất.' },
+            'z_LichSu': { name: 'Lịch Sử', color: 'orange-800', bg: 'orange-600', desc: 'Ôn tập các sự kiện và nhân vật lịch sử quan trọng.' },
+            'z_DiaLy': { name: 'Địa Lý', color: 'pink-800', bg: 'pink-600', desc: 'Kiến thức về địa hình, khí hậu, kinh tế và xã hội.' },
+            'z_GDCD': { name: 'GDCD', color: 'cyan-800', bg: 'cyan-600', desc: 'Tìm hiểu về đạo đức, pháp luật và quyền công dân.' },
+            'z_SinhHoc': { name: 'Sinh Học', color: 'indigo-800', bg: 'indigo-600', desc: 'Các câu hỏi về sinh vật, tế bào và di truyền.' }
+        };
+
+        const subjectSelection = document.getElementById('subject-selection');
+        const classSelection = document.getElementById('class-selection');
+        const modeSelection = document.getElementById('mode-selection');
+        
+        let selectedSubjectKey = '';
+        let selectedClassName = '';
+
+        // --- CÁC HÀM XỬ LÝ GIAO DIỆN ---
+
+        // Hàm hiển thị danh sách các môn học
+        function renderSubjects() {
+            subjectSelection.innerHTML = '';
+            for (const [subjectKey, subject] of Object.entries(subjectData)) {
+                const subjectCard = document.createElement('div');
+                subjectCard.className = `bg-white p-6 rounded-xl shadow-lg hover:shadow-2xl transition-shadow duration-300 transform hover:-translate-y-2 cursor-pointer`;
+                subjectCard.innerHTML = `
+                    <h2 class="text-2xl font-bold text-${subject.color} mb-3">${subject.name}</h2>
+                    <p class="text-gray-700 mb-5">${subject.desc}</p>
+                    <div class="w-full text-center block bg-${subject.bg} text-white font-semibold px-5 py-3 rounded-lg">
+                        Chọn
+                    </div>`;
+                subjectCard.addEventListener('click', () => showClassSelection(subjectKey, subject.name));
+                subjectSelection.appendChild(subjectCard);
+            }
+        }
+
+        // Hàm hiển thị màn hình chọn lớp
+        function showClassSelection(subjectKey, subjectName) {
+            selectedSubjectKey = subjectKey;
+            document.getElementById('class-title').textContent = `Chọn Lớp cho môn ${subjectName}`;
+            subjectSelection.classList.add('hidden');
+            modeSelection.classList.add('hidden');
+            classSelection.classList.remove('hidden');
+        }
+
+        // Hàm hiển thị màn hình chọn chế độ
+        function showModeSelection(className) {
+            selectedClassName = className;
+            classSelection.classList.add('hidden');
+            modeSelection.classList.remove('hidden');
+        }
+
+        // --- GẮN CÁC SỰ KIỆN (EVENT LISTENERS) ---
+
+        // Sự kiện khi trang được tải xong
+        document.addEventListener('DOMContentLoaded', renderSubjects);
+
+        // Sự kiện cho các nút chọn lớp
+        document.querySelectorAll('.btn-class').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const className = btn.dataset.class;
+                showModeSelection(className);
+            });
+        });
+
+        // Sự kiện cho các nút chọn chế độ làm bài
+        document.getElementById('practice-mode-btn').addEventListener('click', () => {
+            window.location.href = `/quiz-detail?subject=${selectedSubjectKey}&class=${selectedClassName}&mode=practice`;
+        });
+
+        document.getElementById('exam-mode-btn').addEventListener('click', () => {
+            window.location.href = `/quiz-detail?subject=${selectedSubjectKey}&class=${selectedClassName}&mode=exam`;
+        });
+
+        // Sự kiện cho các nút "Quay lại"
+        document.getElementById('back-to-subjects').addEventListener('click', () => {
+            classSelection.classList.add('hidden');
+            subjectSelection.classList.remove('hidden');
+        });
+
+        document.getElementById('back-to-classes').addEventListener('click', () => {
+            modeSelection.classList.add('hidden');
+            classSelection.classList.remove('hidden');
+        });
+
+    </script>
+</body>
+</html>

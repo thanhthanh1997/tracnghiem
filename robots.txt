@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/db_connect.php
+
+Sitemap: https://tracnghiem.sourcevip.net/sitemap.php

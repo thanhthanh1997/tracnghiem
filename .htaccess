@@ -1,0 +1,15 @@
+# Bật công cụ Rewrite
+RewriteEngine On
+
+# Chuyển hướng /index.html hoặc /index về trang chủ /
+RewriteRule ^index(\.html)?$ / [R=301,L]
+
+# Chuyển hướng các trang .html khác về dạng không có đuôi
+RewriteCond %{THE_REQUEST} \.html
+RewriteRule ^(.*)\.html$ /$1 [R=301,L]
+
+# Xử lý nội bộ để server hiểu URL không có .html
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME}\.html -f
+RewriteRule ^(.*)$ $1.html [L]

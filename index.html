@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kho Trắc Nghiệm - Trang Chủ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/favicon.png" type="image/png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="flex flex-col min-h-screen bg-gray-50">
+
+    <main class="flex-grow container mx-auto px-4 py-8 mt-24">
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            
+            <section class="md:col-span-2 bg-white p-6 rounded-lg shadow-sm">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Chào mừng đến với Kho Trắc Nghiệm!</h1>
+                
+                <div class="mb-8 relative rounded-lg overflow-hidden shadow-md">
+                    <div id="image-slider" class="flex transition-transform duration-500 ease-in-out">
+                        <img src="https://placehold.co/800x400/3498db/ffffff?text=Luyen+Tap+Moi+Ngay" alt="Luyện tập mỗi ngày" class="w-full flex-shrink-0">
+                        <img src="https://placehold.co/800x400/e74c3c/ffffff?text=Kiem+Tra+Kien+Thuc" alt="Kiểm tra kiến thức" class="w-full flex-shrink-0">
+                        <img src="https://placehold.co/800x400/2ecc71/ffffff?text=Dat+Diem+Cao" alt="Đặt điểm cao" class="w-full flex-shrink-0">
+                    </div>
+                    <button id="prev-slide" class="absolute left-3 top-1/2 -translate-y-1/2 bg-white/70 hover:bg-white text-gray-800 font-bold w-10 h-10 rounded-full flex items-center justify-center focus:outline-none transition-opacity duration-300">❮</button>
+                    <button id="next-slide" class="absolute right-3 top-1/2 -translate-y-1/2 bg-white/70 hover:bg-white text-gray-800 font-bold w-10 h-10 rounded-full flex items-center justify-center focus:outline-none transition-opacity duration-300">❯</button>
+                </div>
+
+                <h2 class="text-2xl font-bold text-gray-800 mb-4" id="main-section-title">Các danh mục chính</h2>
+ <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="main-categories-container">
+     </div>
+                
+            </section>
+
+            <aside class="md:col-span-1">
+                <div class="sidebar-widget">
+                    <h3>Bài viết phổ biến</h3>
+                    <ul id="recent-posts-list" class="space-y-1">
+                        <li class="p-2 text-sm text-gray-500">Đang tải...</li>
+                    </ul>
+                </div>
+                <div class="sidebar-widget widget-notification">
+                    <h3>Thông báo</h3>
+                    <p class="font-semibold">Hãy theo dõi chúng tôi!</p>
+                    <p class="text-sm">Cập nhật những thông tin và bài trắc nghiệm mới nhất.</p>
+                </div>
+                <div class="sidebar-widget">
+                    <h3>Danh mục</h3>
+                    <ul id="category-list" class="space-y-1">
+                        <li><a href="#">Công nghệ</a></li>
+                        <li><a href="#">Khoa học</a></li>
+                        <li><a href="#">Xã hội</a></li>
+                        <li><a href="#">Sức khỏe</a></li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+        
+        <section id="latest-posts-section" class="bg-white py-16 mt-8 rounded-lg shadow-sm">
+            <div class="container mx-auto px-4">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold text-gray-800">Tin Tức & Bài Viết Mới Nhất</h2>
+                    <p class="text-lg text-gray-600 mt-2">Cập nhật những kiến thức, mẹo hay và thông báo từ chúng tôi.</p>
+                </div>
+                <div id="latest-posts-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                </div>
+                <div class="text-center mt-12">
+                     <a href="/blog.html" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-blue-700 transition-colors duration-300">
+                        Xem tất cả bài viết
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        /**
+         * -----------------------------------------------------------------
+         * LOGIC DÀNH RIÊNG CHO TRANG CHỦ
+         * -----------------------------------------------------------------
+         */
+
+        // Hàm điều khiển slider
+        function initializeImageSlider() {
+            const slider = document.getElementById('image-slider');
+            const prevButton = document.getElementById('prev-slide');
+            const nextButton = document.getElementById('next-slide');
+            if (!slider || !prevButton || !nextButton) return;
+            const slides = slider.children;
+            if (slides.length === 0) return;
+            let currentIndex = 0;
+            function goToSlide(index) {
+                currentIndex = (index + slides.length) % slides.length;
+                slider.style.transform = `translateX(-${currentIndex * 100}%)`;
+            }
+            prevButton.addEventListener('click', () => goToSlide(currentIndex - 1));
+            nextButton.addEventListener('click', () => goToSlide(currentIndex + 1));
+            setInterval(() => goToSlide(currentIndex + 1), 5000);
+        }
+
+        // Hàm tải bài viết cho cả phần chính và sidebar
+       // Hàm này chỉ tải các bài viết MỚI NHẤT cho phần thân trang
+async function loadLatestPosts() {
+    const container = document.getElementById('latest-posts-container');
+    if (!container) return;
+    // Hiển thị skeleton loader...
+    container.innerHTML = ''; 
+    try {
+        const response = await fetch('/api/index.php?action=getPosts&page=1&limit=6'); // Lấy 6 bài
+        const result = await response.json();
+        if (result.success && result.posts.length > 0) {
+            container.innerHTML = '';
+            result.posts.forEach(post => {
+                container.innerHTML += `
+                    <a href="/single-post?slug=${post.post_name}" class="block bg-white rounded-lg shadow-lg overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 group">
+                        <img src="${post.post_image_url || 'https://placehold.co/400x250'}" alt="${post.post_title}" class="w-full h-48 object-cover">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-gray-800 mb-2 group-hover:text-blue-600">${post.post_title}</h3>
+                            <p class="text-gray-600 text-sm mb-4">${post.post_excerpt}</p>
+                            <span class="font-semibold text-blue-600">Đọc thêm &rarr;</span>
+                        </div>
+                    </a>`;
+            });
+        } else {
+            container.innerHTML = '<p class="text-center text-gray-500 col-span-3">Chưa có bài viết nào.</p>';
+        }
+    } catch (error) {
+        console.error('Lỗi khi tải bài viết mới nhất:', error);
+        container.innerHTML = '<p class="text-center text-red-500 col-span-3">Lỗi tải dữ liệu.</p>';
+    }
+}
+
+// Hàm này chỉ tải các bài viết PHỔ BIẾN cho sidebar
+async function loadPopularPostsForSidebar() {
+    const list = document.getElementById('recent-posts-list');
+    if (!list) return;
+    list.innerHTML = '<li class="p-2 text-sm text-gray-500">Đang tải...</li>';
+    try {
+        const response = await fetch('/api/index.php?action=getPopularPosts');
+        const result = await response.json();
+        if (result.success && result.posts.length > 0) {
+            list.innerHTML = '';
+            result.posts.forEach(post => {
+                list.innerHTML += `
+                    <li>
+                        <a href="/single-post?slug=${post.post_name}" class="block p-2 rounded-md hover:bg-blue-50 hover:text-blue-700 transition-colors duration-200">
+                            ${post.post_title}
+                        </a>
+                    </li>`;
+            });
+        } else {
+            list.innerHTML = '<li class="p-2 text-sm">Chưa có bài viết.</li>';
+        }
+    } catch (error) {
+        console.error('Lỗi khi tải bài viết phổ biến:', error);
+        list.innerHTML = '<li class="p-2 text-sm text-red-500">Lỗi tải dữ liệu.</li>';
+    }
+}
+
+        
+        
+        // Hàm này sẽ tải các môn học và điền vào trang chủ
+async function loadMainCategories() {
+    const container = document.getElementById('main-categories-container');
+    if (!container) return; // Dừng lại nếu không tìm thấy container
+
+    try {
+        const response = await fetch('/api/index.php?action=getSubjectsList');
+        const result = await response.json();
+
+        if (result.success && result.subjects.length > 0) {
+            container.innerHTML = ''; // Xóa nội dung giữ chỗ (nếu có)
+
+            // Chỉ lấy 3 môn học đầu tiên để hiển thị cho gọn
+            result.subjects.slice(0, 3).forEach(subject => {
+                const color = subject.color || 'gray'; // Màu mặc định nếu không có
+
+                // Tạo HTML cho mỗi môn học, sử dụng màu sắc từ CSDL
+                const subjectHtml = `
+                    <a href="/quiz?subject=${subject.slug}" class="block bg-${color}-100 p-4 rounded-lg text-center shadow-sm hover:shadow-md transition-shadow">
+                        <h3 class="font-semibold text-${color}-800">${subject.name}</h3>
+                        <p class="text-${color}-700 text-sm mt-1">${subject.description || 'Các câu hỏi ôn tập.'}</p>
+                    </a>
+                `;
+                container.innerHTML += subjectHtml;
+            });
+        }
+    } catch (error) {
+        console.error("Lỗi tải danh mục chính:", error);
+        container.innerHTML = '<p class="text-center col-span-3 text-gray-500">Không thể tải danh sách môn học.</p>';
+    }
+}
+
+async function initializeHomepage() {
+    // Kiểm tra xem người dùng đã đăng nhập hay chưa
+    if (isAuthenticated()) {
+        const displayName = localStorage.getItem('displayName');
+
+        // 1. Thay đổi lời chào
+        document.querySelector('h1.text-3xl').textContent = `Chào mừng trở lại, ${displayName}!`;
+
+        // 2. Tải các môn học gần đây
+        const sectionTitle = document.getElementById('main-section-title');
+        const container = document.getElementById('main-categories-container');
+
+        try {
+            const response = await fetch('/api/index.php?action=getUserRecentSubjects');
+            const result = await response.json();
+
+            if (result.success && result.subjects.length > 0) {
+                sectionTitle.textContent = 'Tiếp tục học tập'; // Đổi tiêu đề
+                container.innerHTML = ''; // Xóa các môn mặc định
+                result.subjects.forEach(subject => {
+                    const color = subject.color || 'gray';
+                    const subjectHtml = `
+                    <a href="/quiz-detail?subject=${subject.slug}&class=all" class="block bg-${color}-100 p-4 rounded-lg text-center shadow-sm hover:shadow-md transition-shadow">
+                        <h3 class="font-semibold text-${color}-800">${subject.name}</h3>
+                        <p class="text-${color}-700 text-sm mt-1">Làm lại &rarr;</p>
+                    </a>
+                    `;
+                    container.innerHTML += subjectHtml;
+                });
+            } else {
+                // Nếu người dùng mới chưa làm bài nào, tải các môn mặc định
+                loadMainCategories();
+            }
+        } catch (error) {
+             loadMainCategories(); // Nếu lỗi cũng tải các môn mặc định
+        }
+
+    } else {
+        // Nếu người dùng chưa đăng nhập, chỉ tải các môn mặc định
+        loadMainCategories();
+    }
+
+    // Các hàm khác vẫn chạy bình thường
+    initializeImageSlider();
+    loadLatestPosts(); 
+    loadPopularPostsForSidebar(); 
+}
+
+        // --- HÀM KHỞI ĐỘNG CHÍNH ---
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            
+            // 3. Chạy các hàm dành riêng cho trang chủ
+           initializeHomepage();
+        });
+    </script>
+</body>
+</html>

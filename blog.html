@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog - Tất cả bài viết</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="flex flex-col min-h-screen bg-gray-50">
+
+    <main class="flex-grow container mx-auto px-4 py-8 mt-24">
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800">Tất cả Bài viết</h1>
+            <p class="text-lg text-gray-600 mt-2">Khám phá kho tàng kiến thức, mẹo học tập và các thông báo mới nhất.</p>
+        </div>
+
+        <div id="posts-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            </div>
+
+        <div id="pagination-container" class="flex justify-center items-center space-x-2 mt-12">
+            </div>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const postsContainer = document.getElementById('posts-list-container');
+            const paginationContainer = document.getElementById('pagination-container');
+            const urlParams = new URLSearchParams(window.location.search);
+            let currentPage = parseInt(urlParams.get('page')) || 1;
+
+            async function loadPosts(page) {
+                postsContainer.innerHTML = ''; // Xóa bài viết cũ
+                // Hiển thị skeleton loader
+                for(let i=0; i<9; i++) {
+                    postsContainer.innerHTML += `
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                            <div class="w-full h-48 skeleton"></div>
+                            <div class="p-6"><div class="h-6 w-3/4 mb-4 skeleton"></div><div class="h-4 w-full skeleton"></div></div>
+                        </div>`;
+                }
+
+                try {
+                    // Gọi API với tham số trang
+                    const response = await fetch(`/api/index.php?action=getPosts&page=${page}`);
+                    const result = await response.json();
+
+                    postsContainer.innerHTML = ''; // Xóa skeleton
+                    if (result.success && result.posts.length > 0) {
+                        result.posts.forEach(post => {
+                            postsContainer.innerHTML += `
+                                <a href="/single-post?slug=${post.post_name}" class="block bg-white rounded-lg shadow-lg overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 group">
+                                    <img src="${post.post_image_url}" alt="${post.post_title}" class="w-full h-48 object-cover">
+                                    <div class="p-6">
+                                        <h3 class="text-xl font-bold text-gray-800 mb-2 group-hover:text-blue-600">${post.post_title}</h3>
+                                        <p class="text-gray-600 text-sm">${post.post_excerpt}</p>
+                                    </div>
+                                </a>`;
+                        });
+                        renderPagination(result.total_pages, currentPage);
+                    } else {
+                        postsContainer.innerHTML = '<p class="col-span-3 text-center">Không có bài viết nào.</p>';
+                    }
+                } catch (error) {
+                    console.error('Lỗi:', error);
+                    postsContainer.innerHTML = '<p class="col-span-3 text-center text-red-500">Lỗi tải bài viết.</p>';
+                }
+            }
+
+            function renderPagination(totalPages, activePage) {
+                paginationContainer.innerHTML = '';
+                for (let i = 1; i <= totalPages; i++) {
+                    const isActive = (i === activePage) ? 'bg-blue-600 text-white' : 'bg-white text-gray-700';
+                    paginationContainer.innerHTML += `
+                        <a href="/blog.html?page=${i}" class="px-4 py-2 rounded-md ${isActive} hover:bg-blue-500 hover:text-white transition-colors">${i}</a>
+                    `;
+                }
+            }
+            
+            loadPosts(currentPage);
+        });
+    </script>
+</body>
+</html>

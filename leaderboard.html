@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng Xếp Hạng</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header id="main-header"></header>
+
+    <main class="container mx-auto mt-10 p-5">
+        <h1 class="text-3xl font-bold text-center mb-6">Bảng Xếp Hạng</h1>
+        <div id="leaderboard-list" class="bg-white rounded-lg shadow-md p-5">
+            </div>
+    </main>
+
+    <footer id="main-footer"></footer>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchLeaderboard();
+        });
+
+        async function fetchLeaderboard() {
+    const leaderboardList = document.getElementById('leaderboard-list');
+    try {
+        // Sử dụng fetch thay vì $.post
+        const response = await fetch('/api/index.php?action=getLeaderboard');
+        const result = await response.json();
+
+        if (result.success && result.leaderboard) {
+            const data = result.leaderboard;
+            leaderboardList.innerHTML = ''; // Xóa nội dung cũ
+
+            if (data.length === 0) {
+                leaderboardList.innerHTML = '<p class="text-center text-gray-500">Chưa có ai tham gia.</p>';
+                return;
+            }
+
+            let html = '<ol class="list-decimal list-inside space-y-2">';
+            data.forEach((item, index) => {
+                html += `
+                    <li class="flex justify-between items-center py-2 border-b text-gray-700">
+                        <div>
+                            <span class="font-semibold text-lg mr-2">${index + 1}.</span>
+                            <span class="font-medium">${item.display_name}</span>
+                        </div>
+                        <span class="text-blue-600 font-bold text-lg">${item.totalScore} điểm</span>
+                    </li>
+                `;
+            });
+            html += '</ol>';
+            leaderboardList.innerHTML = html;
+        } else {
+             throw new Error("Dữ liệu không hợp lệ trả về từ server.");
+        }
+
+    } catch (error) {
+        console.error("Lỗi khi tải bảng xếp hạng:", error);
+        leaderboardList.innerHTML = '<p class="text-center text-red-500">Không thể tải bảng xếp hạng.</p>';
+    }
+}
+    </script>
+</body>
+</html>

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi Tiết Trắc Nghiệm</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="flex flex-col min-h-screen bg-gray-100">
+    
+    <main class="flex-grow container mx-auto px-4 py-8 mt-24">
+        <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl max-w-3xl mx-auto">
+            <div id="quiz-header" class="text-center border-b pb-5 mb-5">
+                <h1 id="quiz-title" class="text-3xl sm:text-4xl font-bold text-gray-800">Đang tải...</h1>
+                
+                <div id="timer-container" class="hidden text-2xl font-bold text-red-500 my-4">
+                    Thời gian còn lại: <span id="timer">15:00</span>
+                </div>
+                
+                <p id="quiz-progress" class="text-gray-600 mt-3 font-medium">Hãy sẵn sàng để bắt đầu!</p>
+            </div>
+            
+            <!-- bảng điều hướng -->
+            <div id="question-palette-container" class="my-4 p-3 bg-gray-100 rounded-lg">
+    <h4 class="font-semibold text-sm mb-2 text-gray-700">Danh sách câu hỏi:</h4>
+    <div id="question-palette" class="flex flex-wrap gap-2">
+        </div>
+</div>
+
+            <div id="quiz-body" class="relative"> 
+            <div id="question-container" class="mb-6 min-h-[6rem] relative">
+    <p id="question-text" class="font-semibold text-xl text-gray-800 pr-24"></p>
+    
+    <button id="report-question-btn" title="Báo lỗi câu hỏi này" class="absolute top-0 right-0 flex items-center gap-1.5 text-xs font-medium bg-gray-100 hover:bg-red-100 text-gray-600 hover:text-red-700 border border-gray-200 rounded-full px-3 py-1.5 transition-colors">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 01-1-1V6z" clip-rule="evenodd"></path></svg>
+        <span>Báo lỗi</span>
+    </button>
+</div>
+
+    <div id="feedback-message" class="text-center font-bold text-lg h-8"></div>
+    
+    <div id="options-container" class="space-y-4">
+        </div>
+</div>
+
+<div id="result-container" class="text-center" style="display: none;">
+    </div>
+
+<div id="error-message" class="text-center text-red-500 mt-6 font-semibold" style="display: none;"></div>
+
+<div id="quiz-controls" class="mt-8 pt-6 border-t flex justify-between items-center">
+    <button id="prev-btn" class="bg-gray-200 text-gray-700 font-bold py-2 px-6 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Câu trước</button>
+    <button id="next-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-colors">Câu kế tiếp</button>
+</div>
+
+<div id="comment-section" class="hidden mt-8 pt-6 border-t">
+    <h3 class="text-2xl font-bold text-gray-800 mb-4">Thảo luận về câu hỏi này</h3>
+    <div id="comment-list" class="space-y-4 mb-6"></div>
+    <div id="add-comment-form">
+        <textarea id="comment-content" class="w-full p-2 border rounded-md" rows="3" placeholder="Viết bình luận của bạn... (cần đăng nhập)"></textarea>
+        <button id="submit-comment-btn" class="mt-2 bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">Gửi bình luận</button>
+    </div>
+</div>
+        </div>
+        
+        
+        <!-- chúc mừng huy hiệu -->
+        <div id="badge-popup-overlay" class="fixed inset-0 bg-black bg-opacity-70 z-40 hidden items-center justify-center">
+        <div id="badge-popup-card" class="bg-white rounded-2xl shadow-2xl p-8 text-center w-11/12 max-w-sm transform scale-95 opacity-0 transition-all duration-300 ease-out">
+            <h2 class="text-2xl font-bold text-yellow-500 mb-2">Chúc Mừng!</h2>
+            <p class="text-gray-600 mb-4">Bạn vừa mở khóa một huy hiệu mới!</p>
+            <img id="badge-popup-image" src="" alt="Huy hiệu" class="w-32 h-32 mx-auto rounded-full mb-4 border-4 border-yellow-300 p-1">
+            <h3 id="badge-popup-name" class="text-xl font-bold text-gray-800"></h3>
+            <p id="badge-popup-desc" class="text-gray-500 text-sm mb-6"></p>
+            <button id="badge-popup-close" class="bg-blue-600 text-white font-bold py-2 px-8 rounded-lg hover:bg-blue-700 w-full">Tuyệt vời!</button>
+        </div>
+    </div>
+    </main>
+    
+    <script src="app.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+
+    // ==================================================
+    // == PHẦN 1: KHAI BÁO BIẾN VÀ ĐỐI TƯỢNG DOM      ==
+    // ==================================================
+    const ui = {
+        title: document.getElementById('quiz-title'),
+        progress: document.getElementById('quiz-progress'),
+        body: document.getElementById('quiz-body'),
+        questionText: document.getElementById('question-text'),
+        optionsContainer: document.getElementById('options-container'),
+        controls: document.getElementById('quiz-controls'),
+        prevBtn: document.getElementById('prev-btn'),
+        nextBtn: document.getElementById('next-btn'),
+        resultContainer: document.getElementById('result-container'),
+        errorMessage: document.getElementById('error-message')
+    };
+
+    let questions = [];
+    let currentQuestionIndex = 0;
+    let userAnswers = [];
+    let isReviewMode = false;
+    let currentStreak = 0;
+    const motivationalMessages = ["Tuyệt vời!", "Chính xác!", "Bạn làm tốt lắm!", "Tiếp tục phát huy!", "Quá đỉnh!"];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const subjectSlug = urlParams.get('subject');
+    const className = urlParams.get('class');
+    const mode = urlParams.get('mode') || 'practice';
+
+    let timerInterval;
+    let timeLeft = 900; // 15 phút
+
+    // ==================================================
+    // == PHẦN 2: TẢI DỮ LIỆU BAN ĐẦU                  ==
+    // ==================================================
+    try {
+        if (mode === 'custom') {
+            const customDataString = sessionStorage.getItem('customQuizData');
+            if (customDataString) {
+                const quizData = JSON.parse(customDataString);
+                sessionStorage.removeItem('customQuizData');
+                questions = quizData.questions;
+                ui.title.textContent = quizData.subjectName;
+            } else {
+                throw new Error('Không tìm thấy dữ liệu cho bài luyện tập.');
+            }
+        } else {
+            if (!subjectSlug || !className) {
+                throw new Error("Không tìm thấy đủ thông tin môn học và lớp.");
+            }
+            const quizData = await fetchSheetData(subjectSlug, className);
+            if (!quizData || !quizData.questions || quizData.questions.length === 0) {
+                throw new Error(`Không có câu hỏi nào cho môn học này.`);
+            }
+            questions = quizData.questions;
+            ui.title.textContent = `Trắc nghiệm môn ${quizData.subjectName} - Lớp ${className}`;
+        }
+
+        if (questions.length === 0) {
+            throw new Error('Không có câu hỏi nào để bắt đầu.');
+        }
+
+        renderQuestionPalette();
+
+        if (mode === 'exam') {
+            ui.title.textContent += " (Chế độ Thi thử)";
+            ui.prevBtn.style.display = 'none';
+            ui.controls.style.justifyContent = 'flex-end';
+            startTimer();
+        }
+
+        initializeQuiz();
+
+    } catch (error) {
+        console.error("Lỗi khi tải dữ liệu trắc nghiệm:", error);
+        showError(error.message);
+    }
+
+    // ==================================================
+    // == PHẦN 3: CÁC HÀM XỬ LÝ LOGIC                 ==
+    // ==================================================
+
+    function startTimer() {
+        const timerElement = document.getElementById('timer');
+        document.getElementById('timer-container').classList.remove('hidden');
+        timerInterval = setInterval(() => {
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                alert("Đã hết giờ làm bài! Hệ thống sẽ tự động nộp bài.");
+                handleSubmit();
+                return;
+            }
+            timeLeft--;
+            const minutes = Math.floor(timeLeft / 60);
+            let seconds = timeLeft % 60;
+            seconds = seconds < 10 ? '0' + seconds : seconds;
+            timerElement.textContent = `${minutes}:${seconds}`;
+        }, 1000);
+    }
+
+    function showError(message) {
+        ui.title.textContent = "Lỗi";
+        ui.progress.style.display = 'none';
+        ui.body.style.display = 'none';
+        ui.controls.style.display = 'none';
+        ui.errorMessage.textContent = message;
+        ui.errorMessage.style.display = 'block';
+    }
+
+    function initializeQuiz() {
+        isReviewMode = false;
+        currentQuestionIndex = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        displayQuestion();
+        ui.body.style.display = 'block';
+        ui.controls.style.display = 'flex';
+        ui.resultContainer.style.display = 'none';
+    }
+
+    function renderQuestionPalette() {
+        const palette = document.getElementById('question-palette');
+        if (!palette) return;
+        palette.innerHTML = '';
+        questions.forEach((q, index) => {
+            const button = document.createElement('button');
+            button.textContent = index + 1;
+            button.dataset.index = index;
+            button.className = 'w-10 h-10 rounded border bg-white font-semibold text-gray-700 hover:bg-gray-200 transition-colors';
+            button.addEventListener('click', () => {
+                if (!isReviewMode) saveAnswer();
+                currentQuestionIndex = index;
+                displayQuestion();
+            });
+            palette.appendChild(button);
+        });
+    }
+
+/**
+ * [ĐÃ NÂNG CẤP] Hiển thị câu hỏi và các lựa chọn.
+ * Tái tạo lại trạng thái (màu sắc, lựa chọn, giải thích) nếu câu hỏi đã được trả lời.
+ */
+function displayQuestion() {
+    const question = questions[currentQuestionIndex];
+    const questionHasBeenAnswered = (userAnswers[currentQuestionIndex] !== null && mode === 'practice');
+
+    ui.questionText.textContent = `Câu ${currentQuestionIndex + 1}: ${question.Question}`;
+    ui.optionsContainer.innerHTML = '';
+    
+    const feedbackMessage = document.getElementById('feedback-message');
+    if (feedbackMessage) feedbackMessage.textContent = '';
+    
+    const options = ['OptionA', 'OptionB', 'OptionC', 'OptionD'];
+
+    options.forEach(optionKey => {
+        const optionValue = question[optionKey];
+        if (!optionValue) return;
+
+        const optionId = `${optionKey}-${currentQuestionIndex}`;
+        const optionElement = document.createElement('label');
+        optionElement.htmlFor = optionId;
+        optionElement.className = "block p-4 rounded-md border hover:bg-blue-50 cursor-pointer transition-colors duration-200";
+
+        const inputElement = document.createElement('input');
+        inputElement.type = 'radio';
+        inputElement.id = optionId;
+        inputElement.name = `question${currentQuestionIndex}`;
+        inputElement.value = optionKey;
+        inputElement.className = 'mr-3';
+
+        // Nếu câu hỏi đã được trả lời trước đó trong chế độ Ôn tập
+        if (questionHasBeenAnswered) {
+            inputElement.disabled = true; // Vô hiệu hóa lựa chọn
+            inputElement.checked = (userAnswers[currentQuestionIndex] === optionKey);
+
+            if (optionKey === question.CorrectAnswer) {
+                optionElement.classList.add('option-correct'); // Luôn tô màu đáp án đúng
+            } else if (userAnswers[currentQuestionIndex] === optionKey) {
+                optionElement.classList.add('option-incorrect'); // Tô màu đỏ nếu người dùng chọn sai
+            }
+        } 
+        // Logic cho chế độ xem lại bài thi sau khi nộp
+        else if (isReviewMode) {
+            inputElement.disabled = true;
+            inputElement.checked = (userAnswers[currentQuestionIndex] === optionKey);
+            if (optionKey === question.CorrectAnswer) {
+                optionElement.classList.add('bg-green-100', 'border-green-400');
+            } else if (userAnswers[currentQuestionIndex] === optionKey) {
+                optionElement.classList.add('bg-red-100', 'border-red-400');
+            }
+        } 
+        // Logic mặc định cho câu hỏi chưa trả lời
+        else {
+            if (userAnswers[currentQuestionIndex] === optionKey) {
+                inputElement.checked = true;
+            }
+            if (mode === 'practice') {
+                // Gắn sự kiện để kiểm tra câu trả lời ngay lập tức
+                optionElement.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    inputElement.checked = true;
+                    saveAnswer();
+                    checkAnswer(optionElement, optionKey);
+                }, { once: true });
+            } else {
+                inputElement.addEventListener('change', saveAnswer);
+            }
+        }
+
+        optionElement.appendChild(inputElement);
+        optionElement.appendChild(document.createTextNode(optionValue));
+        ui.optionsContainer.appendChild(optionElement);
+    });
+
+    // Hiển thị giải thích nếu câu hỏi đã được trả lời (trong chế độ ôn tập) hoặc đang xem lại
+    if (questionHasBeenAnswered || isReviewMode) {
+        showExplanation(question);
+    } else {
+        // Nếu chưa trả lời, đảm bảo không có giải thích cũ nào còn sót lại
+        const existingExplanation = document.getElementById('question-explanation');
+        if (existingExplanation) existingExplanation.remove();
+    }
+
+    if(isReviewMode){
+        document.getElementById('comment-section').classList.remove('hidden');
+        if (typeof loadComments === 'function') loadComments(question.id);
+    } else {
+         document.getElementById('comment-section').classList.add('hidden');
+    }
+
+    updateControls();
+    updatePaletteHighlight();
+}
+
+/**
+ * [HÀM MỚI] Hàm chuyên để hiển thị giải thích, tránh lặp code.
+ */
+function showExplanation(question) {
+    // Xóa giải thích cũ trước khi hiển thị giải thích mới (nếu có)
+    const existingExplanation = document.getElementById('question-explanation');
+    if (existingExplanation) {
+        existingExplanation.remove();
+    }
+
+    // Nếu câu hỏi có phần giải thích, thì hiển thị nó ra
+    if (question.Note) {
+        const explanationElement = document.createElement('div');
+        explanationElement.id = 'question-explanation';
+        explanationElement.className = "mt-6 p-4 bg-yellow-50 rounded-md border-l-4 border-yellow-400 text-gray-800";
+        explanationElement.innerHTML = `<strong class="font-bold">💡 Giải thích:</strong><br>${question.Note}`;
+        // Chèn vào sau khu vực các lựa chọn
+        ui.optionsContainer.insertAdjacentElement('afterend', explanationElement);
+    }
+}
+
+    /**
+ *  Kiểm tra câu trả lời ngay lập tức, không tự động chuyển câu.
+ * Vô hiệu hóa các lựa chọn và hiển thị giải thích sau khi trả lời.
+ */
+function checkAnswer(selectedLabel, selectedOptionKey) {
+    const question = questions[currentQuestionIndex];
+    const feedbackMessage = document.getElementById('feedback-message');
+    
+    // Vô hiệu hóa tất cả các lựa chọn để người dùng không thể chọn lại
+    ui.optionsContainer.querySelectorAll('label').forEach(label => {
+        label.style.pointerEvents = 'none'; // Ngăn việc click lại
+    });
+    ui.optionsContainer.querySelectorAll('input').forEach(input => {
+        input.disabled = true; // Vô hiệu hóa radio button
+    });
+
+    // Hiển thị phản hồi đúng/sai
+    if (selectedOptionKey === question.CorrectAnswer) {
+        selectedLabel.classList.add('option-correct');
+        currentStreak++;
+        let message = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
+        if (currentStreak > 1 && currentStreak % 3 === 0) {
+            message = `Chuỗi ${currentStreak} câu đúng! Tuyệt vời! 🔥`;
+        }
+        feedbackMessage.textContent = message;
+        feedbackMessage.className = 'text-center font-bold text-lg h-8 text-green-500';
+    } else {
+        selectedLabel.classList.add('option-incorrect');
+        currentStreak = 0;
+        // Tìm và highlight đáp án đúng
+        const correctLabel = ui.optionsContainer.querySelector(`label[for="${question.CorrectAnswer}-${currentQuestionIndex}"]`);
+        if (correctLabel) correctLabel.classList.add('option-correct');
+        feedbackMessage.textContent = 'Cố gắng hơn ở câu sau nhé!';
+        feedbackMessage.className = 'text-center font-bold text-lg h-8 text-red-500';
+    }
+
+    // Hiển thị giải thích ngay lập tức nếu có
+    showExplanation(question);
+}
+    
+    function updatePaletteHighlight() {
+        const buttons = document.querySelectorAll('#question-palette button');
+        buttons.forEach((btn, index) => {
+            btn.classList.remove('bg-blue-500', 'text-white', 'border-blue-500', 'bg-green-100', 'border-green-400');
+            if (userAnswers[index] !== null) {
+                btn.classList.add('bg-green-100', 'border-green-400');
+            }
+            if (index === currentQuestionIndex) {
+                btn.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+            }
+        });
+    }
+
+    function updateControls() {
+        ui.progress.textContent = `Câu ${currentQuestionIndex + 1} / ${questions.length}`;
+        if (mode !== 'exam') {
+            ui.prevBtn.disabled = currentQuestionIndex === 0;
+        }
+        if (currentQuestionIndex === questions.length - 1) {
+            ui.nextBtn.textContent = isReviewMode ? "Kết thúc" : "Nộp bài";
+        } else {
+            ui.nextBtn.textContent = "Câu kế tiếp";
+        }
+    }
+
+    function saveAnswer() {
+        const selectedOption = document.querySelector(`input[name="question${currentQuestionIndex}"]:checked`);
+        if (selectedOption) {
+            userAnswers[currentQuestionIndex] = selectedOption.value;
+        }
+    }
+    
+    
+     // === BẮT ĐẦU THÊM HÀM MỚI ĐỂ HIỂN THỊ POPUP ===
+    function showBadgePopup(badge) {
+        const overlay = document.getElementById('badge-popup-overlay');
+        const card = document.getElementById('badge-popup-card');
+        const image = document.getElementById('badge-popup-image');
+        const name = document.getElementById('badge-popup-name');
+        const desc = document.getElementById('badge-popup-desc');
+        const closeBtn = document.getElementById('badge-popup-close');
+        
+        // Điền thông tin huy hiệu vào popup
+        image.src = badge.image_url;
+        name.textContent = badge.name;
+        desc.textContent = badge.description;
+        
+        // Hiển thị popup với hiệu ứng
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        setTimeout(() => {
+            card.classList.remove('scale-95', 'opacity-0');
+            card.classList.add('scale-100', 'opacity-100');
+        }, 10); // Delay nhỏ để trình duyệt kịp áp dụng transition
+
+        // Bắn pháo hoa!
+        if (typeof confetti === 'function') {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        }
+        
+        // Gắn sự kiện cho nút đóng
+        closeBtn.onclick = () => {
+             card.classList.add('scale-95', 'opacity-0');
+             setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+             }, 300);
+        };
+    }
+    // === KẾT THÚC HÀM MỚI ===
+
+
+
+/**
+ * [HÀM ĐÃ NÂNG CẤP]
+ * Xử lý việc nộp bài, gọi API để lưu kết quả, và hiển thị giao diện kết quả hoặc lỗi.
+ * Đồng thời kiểm tra và hiển thị popup huy hiệu mới.
+ */
+async function handleSubmit() {
+    // Dừng bộ đếm giờ (nếu có)
+    if (timerInterval) clearInterval(timerInterval);
+
+    // 1. Tính điểm và chuẩn bị dữ liệu chi tiết
+    let score = 0;
+    const detailedAnswers = [];
+    userAnswers.forEach((answer, index) => {
+        const question = questions[index];
+        if (question) { // Kiểm tra để tránh lỗi nếu dữ liệu câu hỏi bị thiếu
+            if (answer === question.CorrectAnswer) {
+                score++;
+            }
+            detailedAnswers.push({
+                questionId: question.id,
+                selectedOption: answer
+            });
+        }
+    });
+
+    // 2. Hiển thị thông báo "Đang lưu..." để người dùng biết hệ thống đang xử lý
+    ui.body.style.display = 'none';
+    ui.controls.style.display = 'none';
+    ui.resultContainer.style.display = 'block';
+    ui.resultContainer.innerHTML = `<h2 class="text-2xl font-bold text-gray-700">Đang lưu kết quả của bạn...</h2>`;
+
+    // 3. GỌI VÀ "CHỜ" HÀM LƯU KẾT QUẢ TỪ SERVER
+    // Biến saveResult sẽ chứa phản hồi từ backend (bao gồm cả huy hiệu mới)
+    const saveResult = await saveQuizResult(subjectSlug, score, questions.length, detailedAnswers);
+
+    // 4. Xử lý kết quả trả về từ server
+    if (saveResult.success) {
+        // --- A. Nếu LƯU THÀNH CÔNG: Hiển thị điểm số ---
+        if (score === questions.length && questions.length > 0) {
+            if (typeof confetti === 'function') confetti({ particleCount: 150, spread: 180, origin: { y: 0.6 } });
+            ui.resultContainer.innerHTML = `<h2 class="text-4xl font-bold text-yellow-500">XUẤT SẮC!</h2><p class="mt-4 text-2xl">Bạn đã trả lời đúng tuyệt đối <span class="font-bold">${score} / ${questions.length}</span> câu!</p>`;
+        } else {
+            ui.resultContainer.innerHTML = `<h2 class="text-3xl font-bold text-blue-600">Hoàn thành!</h2><p class="mt-4 text-2xl">Kết quả của bạn: <span class="font-bold">${score} / ${questions.length}</span> câu đúng</p>`;
+        }
+    } else {
+        // --- B. Nếu LƯU THẤT BẠI: Hiển thị thông báo LỖI từ server ---
+        ui.resultContainer.innerHTML = `
+            <h2 class="text-3xl font-bold text-red-600">Đã có lỗi xảy ra!</h2>
+            <p class="mt-4 text-xl text-gray-700">${saveResult.message}</p>
+        `;
+    }
+
+    // 5. Tạo và thêm các nút hành động (Xem lại, Làm bài khác)
+    const actionButtonsContainer = document.createElement('div');
+    actionButtonsContainer.className = 'mt-6 flex flex-wrap gap-4 justify-center';
+    actionButtonsContainer.innerHTML = `
+        <button id="review-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700">Xem lại bài làm</button>
+        <a href="/quiz" class="bg-gray-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-700">Làm bài khác</a>
+    `;
+    ui.resultContainer.appendChild(actionButtonsContainer);
+
+    // Gắn sự kiện cho nút "Xem lại"
+    document.getElementById('review-btn').addEventListener('click', () => {
+        isReviewMode = true;
+        currentQuestionIndex = 0;
+        ui.body.style.display = 'block';
+        ui.resultContainer.style.display = 'none';
+        displayQuestion();
+        ui.controls.style.display = 'flex';
+        ui.prevBtn.disabled = true;
+        ui.nextBtn.textContent = "Câu kế tiếp";
+    });
+
+    // 6. Kiểm tra và hiển thị huy hiệu mới (nếu có)
+    if (saveResult.success && saveResult.newBadges && saveResult.newBadges.length > 0) {
+        // Sử dụng setTimeout để popup không xuất hiện quá đột ngột, tạo trải nghiệm tốt hơn
+        setTimeout(() => {
+            // Hiển thị popup cho huy hiệu đầu tiên trong danh sách nhận được
+            showBadgePopup(saveResult.newBadges[0]);
+        }, 1000); // Chờ 1 giây sau khi màn hình kết quả hiện ra
+    }
+}
+
+     // Hàm tải bình luận cho một câu hỏi
+    async function loadComments(questionId) {
+        const commentList = document.getElementById('comment-list');
+        if (!commentList) return;
+        commentList.innerHTML = '<p class="text-gray-500">Đang tải bình luận...</p>';
+
+        try {
+            const response = await fetch(`/api/index.php?action=getComments&question_id=${questionId}`);
+            const result = await response.json();
+            commentList.innerHTML = ''; // Xóa nội dung cũ
+
+            if (result.success && result.comments.length > 0) {
+                result.comments.forEach(comment => {
+                    const commentHtml = `
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <div class="flex items-center mb-2">
+                                <strong class="text-blue-700">${comment.comment_author}</strong>
+                                <span class="text-xs text-gray-500 ml-3">${new Date(comment.comment_date).toLocaleString('vi-VN')}</span>
+                            </div>
+                            <p class="text-gray-800">${comment.comment_content}</p>
+                        </div>
+                    `;
+                    commentList.insertAdjacentHTML('beforeend', commentHtml);
+                });
+            } else {
+                commentList.innerHTML = '<p class="text-gray-500">Chưa có bình luận nào cho câu hỏi này.</p>';
+            }
+        } catch (error) {
+            commentList.innerHTML = '<p class="text-red-500">Lỗi tải bình luận.</p>';
+        }
+    }
+
+    // Hàm gửi bình luận mới
+    async function postComment(questionId) {
+        const contentElement = document.getElementById('comment-content');
+        const content = contentElement.value.trim();
+
+        if (!isAuthenticated()) {
+            alert('Bạn cần đăng nhập để bình luận!');
+            return;
+        }
+
+        if (!content) {
+            alert('Vui lòng nhập nội dung bình luận.');
+            return;
+        }
+
+        try {
+            const formData = new FormData();
+            formData.append('question_id', questionId);
+            formData.append('content', content);
+
+            const response = await fetch('/api/index.php?action=postComment', {
+                method: 'POST',
+                credentials: 'include', // Rất quan trọng để gửi cookie session
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                contentElement.value = ''; // Xóa nội dung đã gửi
+                loadComments(questionId); // Tải lại danh sách bình luận để hiển thị bình luận mới
+            } else {
+                alert('Lỗi: ' + result.message);
+            }
+        } catch (error) {
+            alert('Đã xảy ra lỗi kết nối. Vui lòng thử lại.');
+            console.error('Lỗi khi gửi bình luận:', error);
+        }
+    }
+
+    // ==================================================
+// == PHẦN 4: GẮN CÁC SỰ KIỆN BAN ĐẦU             ==
+// ==================================================
+
+// Hàm tiện ích để xử lý việc chuyển câu hỏi có hiệu ứng
+function changeQuestionWithEffect(newIndex) {
+    ui.body.classList.add('quiz-fade-out'); // Thêm hiệu ứng mờ đi
+
+    setTimeout(() => {
+        currentQuestionIndex = newIndex; // Cập nhật chỉ số câu hỏi
+        displayQuestion(); // Hiển thị câu hỏi mới
+        ui.body.classList.remove('quiz-fade-out'); // Xóa lớp cũ
+        ui.body.classList.add('quiz-fade-in'); // Thêm hiệu ứng hiện ra
+        
+        // Xóa lớp hiệu ứng sau khi hoàn thành để có thể tái sử dụng
+        setTimeout(() => ui.body.classList.remove('quiz-fade-in'), 300);
+    }, 300); // Đợi 0.3 giây (thời gian của animation) rồi mới đổi câu hỏi
+}
+
+
+ui.prevBtn.addEventListener('click', () => {
+    if (currentQuestionIndex > 0) {
+        if (!isReviewMode) saveAnswer();
+        changeQuestionWithEffect(currentQuestionIndex - 1); // Sử dụng hàm mới
+    }
+});
+
+ui.nextBtn.addEventListener('click', () => {
+    if (isReviewMode) {
+        if (currentQuestionIndex < questions.length - 1) {
+            changeQuestionWithEffect(currentQuestionIndex + 1); // Sử dụng hàm mới
+        } else {
+            window.location.href = '/quiz'; // Kết thúc xem lại
+        }
+    } else {
+        saveAnswer();
+        if (currentQuestionIndex < questions.length - 1) {
+            changeQuestionWithEffect(currentQuestionIndex + 1); // Sử dụng hàm mới
+        } else {
+            handleSubmit(); // Nộp bài ở câu cuối
+        }
+    }
+});
+
+const submitCommentBtn = document.getElementById('submit-comment-btn');
+if(submitCommentBtn) {
+    submitCommentBtn.addEventListener('click', () => {
+        if(questions[currentQuestionIndex]) {
+            const currentQuestionId = questions[currentQuestionIndex].id;
+            postComment(currentQuestionId);
+        }
+    });
+}
+
+const reportBtn = document.getElementById('report-question-btn');
+if (reportBtn) {
+    reportBtn.addEventListener('click', async () => {
+        if (!isAuthenticated()) {
+            alert('Vui lòng đăng nhập để sử dụng tính năng này.');
+            return;
+        }
+
+        const reason = prompt('Vui lòng mô tả vấn đề bạn gặp phải với câu hỏi này (ví dụ: sai chính tả, đáp án sai,...):');
+
+        if (reason && reason.trim() !== '') {
+            const currentQuestionId = questions[currentQuestionIndex].id;
+            try {
+                const formData = new URLSearchParams();
+                formData.append('action', 'reportQuestion');
+                formData.append('question_id', currentQuestionId);
+                formData.append('reason', reason);
+
+                const response = await fetch('/api/index.php', {
+                    method: 'POST',
+                    credentials: 'include',
+                    body: formData
+                });
+                const result = await response.json();
+                alert(result.message);
+            } catch (error) {
+                alert('Gửi báo lỗi thất bại. Vui lòng thử lại.');
+            }
+        }
+    });
+}
+
+
+});
+</script>
+</body>
+</html>
